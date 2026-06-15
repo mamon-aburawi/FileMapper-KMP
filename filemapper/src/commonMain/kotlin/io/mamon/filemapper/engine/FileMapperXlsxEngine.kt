@@ -7,9 +7,11 @@ import kotlin.text.Regex
 @PublishedApi
 internal object FileMapperXlsxEngine {
 
-    fun parseXlsxFilesAsSequence(files: Map<String, ByteArray>): Sequence<Map<String, String>> = sequence {
+    fun parseXlsxFilesAsSequence(files: Map<String, ByteArray>, sheetName: String? = null): Sequence<Map<String, String>> = sequence {
             val rawSharedStringsXml = files["xl/sharedStrings.xml"]?.decodeToString() ?: ""
-            val rawSheetXml = files["xl/worksheets/sheet1.xml"]?.decodeToString() ?: return@sequence
+
+            val sheetPath = getSheetPathByName(files, sheetName)
+            val rawSheetXml = files[sheetPath]?.decodeToString() ?: return@sequence
 
             val sharedStringsXml = rawSharedStringsXml.replace(Regex("""<(?:[a-zA-Z0-9]+:)?t\b[^>]*/>"""), "<t></t>")
             val sheetXml = rawSheetXml.replace(Regex("""<(?:[a-zA-Z0-9]+:)?v\b[^>]*/>"""), "<v></v>")
@@ -45,7 +47,10 @@ internal object FileMapperXlsxEngine {
                     val cellXml = cellMatch.value
                     val colLetter = colLetterRegex.find(cellXml)?.groupValues?.get(1) ?: ""
                     val type = typeRegex.find(cellXml)?.groupValues?.get(1)
-                    val value = valueRegex.find(cellXml)?.groupValues?.get(1)?.trim() ?: ""
+                    
+                    // Try to get value from <v> or <t> (for inlineStr)
+                    val value = (valueRegex.find(cellXml) ?: tTagRegex.find(cellXml))
+                        ?.groupValues?.get(1)?.trim() ?: ""
 
                     val finalValue = when (type) {
                         "s" -> {
@@ -83,6 +88,25 @@ internal object FileMapperXlsxEngine {
             }
         }
 
+
+    private fun getSheetPathByName(files: Map<String, ByteArray>, name: String?): String {
+        if (name == null) return "xl/worksheets/sheet1.xml"
+
+        val workbookXml = files["xl/workbook.xml"]?.decodeToString() ?: return "xl/worksheets/sheet1.xml"
+        val relsXml = files["xl/_rels/workbook.xml.rels"]?.decodeToString() ?: return "xl/worksheets/sheet1.xml"
+
+        // 1. Find the rId by sheet name
+        val sheetRegex = Regex("""<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"""")
+        val rId = sheetRegex.findAll(workbookXml).find { it.groupValues[1] == name }?.groupValues?.get(2)
+            ?: return "xl/worksheets/sheet1.xml"
+
+        // 2. Find the target path by rId
+        val relRegex = Regex("""<Relationship [^>]*Id="([^"]+)"[^>]*Target="([^"]+)"""")
+        val target = relRegex.findAll(relsXml).find { it.groupValues[1] == rId }?.groupValues?.get(2)
+            ?: return "xl/worksheets/sheet1.xml"
+
+        return "xl/$target"
+    }
 
     private fun String.decodeXml() = this
         .replace("&amp;", "&")

@@ -115,7 +115,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.mamon.filemapper.MainKt"
+        mainClass = "io.mamon.filemapper.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

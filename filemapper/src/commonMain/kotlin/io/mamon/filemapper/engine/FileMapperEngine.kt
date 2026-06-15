@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.serializer
 import kotlinx.coroutines.yield
 import io.mamon.filemapper.FileMapperError
-
+import io.mamon.filemapper.annotation.ExcelSheet
 
 
 @PublishedApi
@@ -41,8 +41,9 @@ internal object FileMapperEngine {
         crossinline onError: (FileMapperException) -> Unit,
         crossinline onWarning: (String) -> Unit = {}
     ) {
-        val sequenceRows = FileMapperXlsxEngine.parseXlsxFilesAsSequence(unzippedFiles)
         val descriptor = serializer<T>().descriptor
+        val sheetName = descriptor.annotations.filterIsInstance<ExcelSheet>().firstOrNull()?.name
+        val sequenceRows = FileMapperXlsxEngine.parseXlsxFilesAsSequence(unzippedFiles, sheetName)
         val allResults = mutableListOf<T>()
         var hasDataRows = false
         var isHeaderValidated = false

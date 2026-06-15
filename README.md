@@ -46,21 +46,23 @@ kotlin {
 
 ### 1\. Define your Data Model
 
-Ensure your data class is annotated with `@Serializable` (from `kotlinx.serialization`) and use `@ColumnName` to link Excel headers.
+Ensure your data class is annotated with `@Serializable` (from `kotlinx.serialization`). Use `@ExcelSheet` to specify the sheet name and `@ExcelColumn` to link headers.
 
 ```kotlin
 import kotlinx.serialization.Serializable
-import io.mamon.filemapper.ColumnName
+import io.mamon.filemapper.annotation.ExcelColumn
+import io.mamon.filemapper.annotation.ExcelSheet
 
 @Serializable
+@ExcelSheet(name = "Staff") // Optional: Maps to a specific tab
 data class Employee(
-    @ColumnName("Full Name") // Matches Excel Header
+    @ExcelColumn(name = "Full Name") // Matches Excel Header
     val name: String,
     
-    @ColumnName("Email Address")
+    @ExcelColumn(name = "Email Address")
     val email: String,
 
-    @ColumnName("Age")
+    @ExcelColumn(name = "Age")
     val age: Int 
 )
 ```
@@ -131,7 +133,8 @@ scope.launch {
 | Annotation / Property | Description |
 | :--- | :--- |
 | `@Serializable` | Required for the engine to parse the data class structure. |
-| `@ColumnName("Name")` | Maps a specific Excel header string to a Kotlin property. |
+| `@ExcelSheet("Name")` | Maps a Kotlin data class to a specific sheet name in an Excel file. |
+| `@ExcelColumn("Name")` | Maps a specific Excel header string to a Kotlin property. |
 | `ignoreUnmappedColumns` | used if you want to ignore the columns in the excel file that does not mapped in data class. |
 | `ignoreColumns` | Set of strings to skip during the export/import process. |
 
