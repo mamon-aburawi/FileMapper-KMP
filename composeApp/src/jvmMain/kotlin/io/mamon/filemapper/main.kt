@@ -1,4 +1,4 @@
-package com.mamon.flexrender
+package io.mamon.filemapper
 
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
